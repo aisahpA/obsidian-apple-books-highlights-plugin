@@ -35,4 +35,18 @@ export const calculateAppleDate = (date: number) => {
 
     return formattedDate;
   });
+
+  // 2025-10-30 判断章节是否变化的辅助函数
+  Handlebars.registerHelper('hasChapterChanged', function (annotations, index, options) {
+    if (index === 0) return options.fn(this);
+
+    const currentChapter = annotations[index].chapter;
+    const previousChapter = annotations[index - 1].chapter;
+
+    if (currentChapter !== previousChapter) {
+      return options.fn(this);
+    }
+    return options.inverse(this);
+  });
+
 })();
