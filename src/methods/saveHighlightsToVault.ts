@@ -27,8 +27,8 @@ export default class SaveHighlights {
         const backupMethods = new BackupHighlights(this.vault, this.settings);
         await backupMethods.backupAllHighlights();
       } else {
-        await this.vault.delete(highlightsFolderPath, true);
-        await this.vault.createFolder(this.settings.highlightsFolder);
+        //await this.vault.delete(highlightsFolderPath, true);
+        //await this.vault.createFolder(this.settings.highlightsFolder);
       }
     } else {
       await this.vault.createFolder(this.settings.highlightsFolder);
@@ -45,7 +45,7 @@ export default class SaveHighlights {
       // Save highlights to vault
       const filePath = path.join(this.settings.highlightsFolder, `${renderedFilenameTemplate}.md`);
 
-      await this.createNewBookFile(filePath, renderedTemplate);
+      await this.createOrModifyBookFile(filePath, renderedTemplate);
     }
   }
 
@@ -90,5 +90,14 @@ export default class SaveHighlights {
 
   async createNewBookFile(filePath: string, data: string): Promise<void> {
     await this.vault.create(filePath, data);
+  }
+
+  async createOrModifyBookFile(filePath: string, data: string): Promise<void> {
+    const vaultFile = this.vault.getFileByPath(filePath) as TFile;
+    if (vaultFile) {
+      await this.modifyExistingBookFile(vaultFile, data);
+    } else {
+      await this.createNewBookFile(filePath, data);
+    }
   }
 }
