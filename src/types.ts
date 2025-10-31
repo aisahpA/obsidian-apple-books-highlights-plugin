@@ -24,6 +24,7 @@ export interface IBookAnnotation {
 }
 
 export interface IHighlight {
+  id: string;
   chapter: string;
   contextualText: string;
   highlight: string;

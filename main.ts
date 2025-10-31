@@ -1,16 +1,19 @@
 import { Notice, Plugin } from 'obsidian';
 import { aggregateBookAndHighlightDetails } from './src/methods/aggregateDetails';
 import SaveHighlights from './src/methods/saveHighlightsToVault';
+import SaveDailyNotes from './src/methods/saveDailyNotes';
 import { IBookHighlightsPluginSearchModal, OverwriteBookModal } from './src/search';
 import { AppleBooksHighlightsImportPluginSettings, IBookHighlightsSettingTab } from './src/settings';
 
 export default class IBookHighlightsPlugin extends Plugin {
   settings: AppleBooksHighlightsImportPluginSettings;
   saveHighlights: SaveHighlights;
+  saveDailyNotes: SaveDailyNotes;
 
   async onload() {
     const settings = await this.loadSettings();
     this.saveHighlights = new SaveHighlights(this.app, settings);
+    this.saveDailyNotes = new SaveDailyNotes(this.app, settings);
 
     if (settings.importOnStart) {
       await this.aggregateAndSaveHighlights();
@@ -85,5 +88,7 @@ export default class IBookHighlightsPlugin extends Plugin {
     }
 
     await this.saveHighlights.saveAllBooksHighlightsToVault(highlights);
+
+    await this.saveDailyNotes.saveDailyNotes(highlights);
   }
 }

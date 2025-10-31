@@ -1,5 +1,5 @@
 import type { IBook, IBookAnnotation, ICombinedBooksAndHighlights } from '../types';
-import { preserveNewlineIndentation, removeTrailingSpaces } from '../utils';
+import { preserveNewlineIndentation, removeTrailingSpaces, calculateAnnotionId } from '../utils';
 import { getAnnotations } from './getAnnotations';
 import { getBooks } from './getBooks';
 
@@ -45,6 +45,7 @@ export const aggregateBookAndHighlightDetails = async (bookIdAndLastAnnotionDate
           const userNote = annotation.ZANNOTATIONNOTE;
 
           return {
+            id: calculateAnnotionId(annotation.ZANNOTATIONCREATIONDATE),
             chapter: annotation.ZFUTUREPROOFING5,
             contextualText: removeTrailingSpaces(preserveNewlineIndentation(textForContext)),
             highlight: preserveNewlineIndentation(annotation.ZANNOTATIONSELECTEDTEXT),

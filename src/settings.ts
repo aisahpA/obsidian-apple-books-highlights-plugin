@@ -10,6 +10,10 @@ export class AppleBooksHighlightsImportPluginSettings implements IBookHighlights
   highlightsSortingCriterion = IHighlightsSortingCriterion.CreationDateOldToNew;
   template = defaultTemplate;
   filenameTemplate = `{{{${allowedFilenameTemplateVariables[0]}}}}`;
+  dailyNotesLocation = 'Daily';
+  insertAfter = '<!-- start of apple books -->';
+  insertBefore = '<!-- end of apple books -->';
+  dailyNotesFormat = 'YYYY-MM-DD';
 }
 
 export class IBookHighlightsSettingTab extends PluginSettingTab {

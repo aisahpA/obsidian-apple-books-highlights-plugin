@@ -21,6 +21,13 @@ export const calculateAppleDate = (date: number) => {
   return calculatedDate;
 };
 
+export const calculateAnnotionId = (date: number): string => {
+  const calculatedDate = calculateAppleDate(date);
+  const formattedDate = calculatedDate.format("YYYYMMDDHHmmss");
+
+  return formattedDate;
+};
+
 (() => {
   Handlebars.registerHelper('eq', function (a, b) {
     if (a == b) {
