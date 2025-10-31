@@ -42,6 +42,7 @@ export interface ICombinedBooksAndHighlights {
   bookLastOpenedDate: number;
   bookFinishedDate: number | null;
   bookCoverUrl: string;
+  bookLastAnnotationDate: number;
   annotations: IHighlight[];
 }
 

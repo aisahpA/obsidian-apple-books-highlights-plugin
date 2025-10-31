@@ -100,4 +100,27 @@ export default class SaveHighlights {
       await this.createNewBookFile(filePath, data);
     }
   }
+
+  async getBookLastAnnotionDateFromVault(): Promise<Map<string, number>> {
+    const bookIdAndLastAnnotionDateMap = new Map<string, number>();
+
+    const highlightsFolderPath = this.vault.getFolderByPath(this.settings.highlightsFolder);
+
+    if (highlightsFolderPath) {
+
+      const files = this.app.vault.getFiles().filter((file) => file.path.startsWith(this.settings.highlightsFolder + '/'));
+      for (const file of files) {
+        // 从 obsidian 中的文件内容中提取 bookId 和 bookLastAnnotationDate        
+        const cache = this.app.metadataCache.getFileCache(file);
+        const frontmatter = cache?.frontmatter;
+        const bookId = frontmatter?.book_id;
+        const bookLastAnnotationDate = frontmatter?.book_last_annotation_date;
+
+        if (bookId && bookLastAnnotationDate) {
+          bookIdAndLastAnnotionDateMap.set(bookId, bookLastAnnotationDate);
+        }
+      }
+    }
+    return bookIdAndLastAnnotionDateMap;
+  }
 }

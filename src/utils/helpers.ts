@@ -30,6 +30,7 @@ export const calculateAppleDate = (date: number) => {
 
   // TODO: Consider using out-of-the-box date validation via https://day.js.org/docs/en/parse/is-valid
   Handlebars.registerHelper('dateFormat', (date, format) => {
+    if (!date) return '';
     const calculatedDate = calculateAppleDate(date);
     const formattedDate = calculatedDate.format(format);
 

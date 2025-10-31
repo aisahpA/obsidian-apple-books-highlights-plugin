@@ -3,7 +3,7 @@ import { preserveNewlineIndentation, removeTrailingSpaces } from '../utils';
 import { getAnnotations } from './getAnnotations';
 import { getBooks } from './getBooks';
 
-export const aggregateBookAndHighlightDetails = async (): Promise<ICombinedBooksAndHighlights[]> => {
+export const aggregateBookAndHighlightDetails = async (bookIdAndLastAnnotionDateMap?: Map<string, number>): Promise<ICombinedBooksAndHighlights[]> => {
   const books = await getBooks();
   const annotations = await getAnnotations();
 
@@ -13,6 +13,18 @@ export const aggregateBookAndHighlightDetails = async (): Promise<ICombinedBooks
     );
 
     if (bookRelatedAnnotations.length > 0) {
+
+      // 获取最后的标记时间
+      const bookLastAnnotationDate = Math.max(...bookRelatedAnnotations.map((annotation) => annotation.ZANNOTATIONMODIFICATIONDATE));
+
+      if (bookIdAndLastAnnotionDateMap && bookIdAndLastAnnotionDateMap.has(book.ZASSETID)) {
+        const existingLastAnnotationDate = bookIdAndLastAnnotionDateMap.get(book.ZASSETID) as number;
+        if (bookLastAnnotationDate <= existingLastAnnotationDate) {
+          // 如果数据库中的最后标记时间不晚于 Obsidian 中的时间，则跳过该书籍
+          return highlights;
+        }
+      }
+
       // Obsidian forbids adding certain characters to the title of a note, so they must be replaced with a dash (-)
       // | # ^ [] \ / :
       // after the replacement, two or more spaces are replaced with a single one
@@ -27,6 +39,7 @@ export const aggregateBookAndHighlightDetails = async (): Promise<ICombinedBooks
         bookLastOpenedDate: book.ZLASTOPENDATE,
         bookFinishedDate: book.ZDATEFINISHED,
         bookCoverUrl: book.ZCOVERURL,
+        bookLastAnnotationDate: bookLastAnnotationDate,
         annotations: bookRelatedAnnotations.map((annotation) => {
           const textForContext = annotation.ZANNOTATIONREPRESENTATIVETEXT;
           const userNote = annotation.ZANNOTATIONNOTE;

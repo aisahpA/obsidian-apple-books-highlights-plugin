@@ -76,10 +76,12 @@ export default class IBookHighlightsPlugin extends Plugin {
   }
 
   async aggregateAndSaveHighlights(): Promise<void> {
-    const highlights = await aggregateBookAndHighlightDetails();
+    const bookIdAndLastAnnotionDateMap = await this.saveHighlights.getBookLastAnnotionDateFromVault();
+    const highlights = await aggregateBookAndHighlightDetails(bookIdAndLastAnnotionDateMap);
 
     if (highlights.length === 0) {
-      throw 'No highlights found. Make sure you made some highlights in your Apple Books.';
+      new Notice('No highlights found. Make sure you made some highlights in your Apple Books.');
+      return;
     }
 
     await this.saveHighlights.saveAllBooksHighlightsToVault(highlights);
