@@ -1,9 +1,9 @@
-import type { IBook, IBookAnnotation, ICombinedBooksAndHighlights } from '../types';
+import type { IBook, IBookAnnotation, ICombinedBooksAndHighlights, ImportedBookInfo } from '../types';
 import { preserveNewlineIndentation, removeTrailingSpaces, calculateAnnotionId } from '../utils';
 import { getAnnotations } from './getAnnotations';
 import { getBooks } from './getBooks';
 
-export const aggregateBookAndHighlightDetails = async (bookIdAndLastAnnotionDateMap?: Map<string, number>): Promise<ICombinedBooksAndHighlights[]> => {
+export const aggregateBookAndHighlightDetails = async (importedBookInfos?: ImportedBookInfo[]): Promise<ICombinedBooksAndHighlights[]> => {
   const books = await getBooks();
   const annotations = await getAnnotations();
 
@@ -14,14 +14,21 @@ export const aggregateBookAndHighlightDetails = async (bookIdAndLastAnnotionDate
 
     if (bookRelatedAnnotations.length > 0) {
 
+      let bookCoverUrl = book.ZCOVERURL;
       // 获取最后的标记时间
       const bookLastAnnotationDate = Math.max(...bookRelatedAnnotations.map((annotation) => annotation.ZANNOTATIONMODIFICATIONDATE));
 
-      if (bookIdAndLastAnnotionDateMap && bookIdAndLastAnnotionDateMap.has(book.ZASSETID)) {
-        const existingLastAnnotationDate = bookIdAndLastAnnotionDateMap.get(book.ZASSETID) as number;
-        if (bookLastAnnotationDate <= existingLastAnnotationDate) {
-          // 如果数据库中的最后标记时间不晚于 Obsidian 中的时间，则跳过该书籍
-          return highlights;
+      if (importedBookInfos) {
+        const bookInfo = importedBookInfos.find((info) => info.bookId === book.ZASSETID);
+        if (bookInfo) {
+          // 如果数据库中的最后标记时间与 vault 中存储的相同，则跳过该书籍的导入
+          if (bookInfo.bookLastAnnotationDate && bookLastAnnotationDate == bookInfo.bookLastAnnotationDate) {
+            return highlights;
+          }
+          // 如果数据库中的封面 URL 存在，则使用它
+          if (bookInfo.bookCoverUrl) {
+            bookCoverUrl = bookInfo.bookCoverUrl;
+          }
         }
       }
 
@@ -38,7 +45,7 @@ export const aggregateBookAndHighlightDetails = async (bookIdAndLastAnnotionDate
         bookLanguage: book.ZLANGUAGE,
         bookLastOpenedDate: book.ZLASTOPENDATE,
         bookFinishedDate: book.ZDATEFINISHED,
-        bookCoverUrl: book.ZCOVERURL,
+        bookCoverUrl: bookCoverUrl,
         bookLastAnnotationDate: bookLastAnnotationDate,
         annotations: bookRelatedAnnotations.map((annotation) => {
           const textForContext = annotation.ZANNOTATIONREPRESENTATIVETEXT;

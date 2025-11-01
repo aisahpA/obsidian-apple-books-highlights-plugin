@@ -1,11 +1,12 @@
 import type { App } from 'obsidian';
 import type { AppleBooksHighlightsImportPluginSettings } from '../settings';
+import type { ImportedBookInfo } from '../types';
 
 
-export const getBookLastAnnotionDateFromVault = async (app: App, settings: AppleBooksHighlightsImportPluginSettings):
-  Promise<Map<string, number>> => {
+export const getImportedBookInfos = async (app: App, settings: AppleBooksHighlightsImportPluginSettings):
+  Promise<ImportedBookInfo[]> => {
 
-  const bookIdAndLastAnnotionDateMap = new Map<string, number>();
+  const importedBookInfos: ImportedBookInfo[] = [];
 
   const highlightsFolderPath = app.vault.getFolderByPath(settings.highlightsFolder);
   if (highlightsFolderPath) {
@@ -15,12 +16,17 @@ export const getBookLastAnnotionDateFromVault = async (app: App, settings: Apple
       const cache = app.metadataCache.getFileCache(file);
       const frontmatter = cache?.frontmatter;
       const bookId = frontmatter?.bookId;
+      const bookCoverUrl = frontmatter?.cover;
       const bookLastAnnotationDate = frontmatter?.bookLastAnnotationDate;
 
-      if (bookId && bookLastAnnotationDate) {
-        bookIdAndLastAnnotionDateMap.set(bookId, bookLastAnnotationDate);
+      if (bookId) {
+        importedBookInfos.push({
+          bookId,
+          bookCoverUrl,
+          bookLastAnnotationDate
+        });
       }
     }
   }
-  return bookIdAndLastAnnotionDateMap;
+  return importedBookInfos;
 }

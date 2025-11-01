@@ -62,3 +62,9 @@ export interface IBookHighlightsPluginSettings {
   highlightsSortingCriterion: IHighlightsSortingCriterion;
   template: Template;
 }
+
+export type ImportedBookInfo = {
+  bookId: string;
+  bookCoverUrl: string;
+  bookLastAnnotationDate: number;
+};
