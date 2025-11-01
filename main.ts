@@ -2,6 +2,7 @@ import { Notice, Plugin } from 'obsidian';
 import { aggregateBookAndHighlightDetails } from './src/methods/aggregateDetails';
 import SaveHighlights from './src/methods/saveHighlightsToVault';
 import SaveDailyNotes from './src/methods/saveDailyNotes';
+import { getBookLastAnnotionDateFromVault } from './src/methods/getImportedInfo';
 import { IBookHighlightsPluginSearchModal, OverwriteBookModal } from './src/search';
 import { AppleBooksHighlightsImportPluginSettings, IBookHighlightsSettingTab } from './src/settings';
 
@@ -79,11 +80,17 @@ export default class IBookHighlightsPlugin extends Plugin {
   }
 
   async aggregateAndSaveHighlights(): Promise<void> {
-    const bookIdAndLastAnnotionDateMap = await this.saveHighlights.getBookLastAnnotionDateFromVault();
+
+    const bookIdAndLastAnnotionDateMap = await getBookLastAnnotionDateFromVault(this.app, this.settings);
+
     const highlights = await aggregateBookAndHighlightDetails(bookIdAndLastAnnotionDateMap);
 
     if (highlights.length === 0) {
-      new Notice('No highlights found. Make sure you made some highlights in your Apple Books.');
+      if (bookIdAndLastAnnotionDateMap.size > 0) {
+        new Notice('No new highlights to import.');
+      } else {
+        new Notice('No highlights found. Make sure you made some highlights in your Apple Books.');
+      }
       return;
     }
 

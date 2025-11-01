@@ -24,7 +24,7 @@ export interface IBookAnnotation {
 }
 
 export interface IHighlight {
-  id: string;
+  id: string; // 使用 ZANNOTATIONCREATIONDATE 生成的唯一 ID，格式为 YYYYMMDDHHmmss
   chapter: string;
   contextualText: string;
   highlight: string;
