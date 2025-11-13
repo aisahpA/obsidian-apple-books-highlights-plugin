@@ -9,6 +9,10 @@ export const dbRequest = async (dbPath: string, sqlQuery: string): Promise<IBook
     result += chunk;
   }
 
+  if (!result) {
+    return [];
+  }
+
   try {
     return JSON.parse(result);
   } catch (_error) {
@@ -24,9 +28,14 @@ export const annotationsRequest = async (dbPath: string, sqlQuery: string): Prom
     result += chunk;
   }
 
+  if (!result) {
+    return [];
+  }
+
   try {
     return JSON.parse(result);
   } catch (_error) {
+    console.error(_error);
     throw 'No highlights found. Make sure you made some highlights in your Apple Books.';
   }
 };

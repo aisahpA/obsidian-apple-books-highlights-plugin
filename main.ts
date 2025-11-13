@@ -1,20 +1,21 @@
 import { Notice, Plugin } from 'obsidian';
-import { aggregateBookAndHighlightDetails } from './src/methods/aggregateDetails';
-import SaveHighlights from './src/methods/saveHighlightsToVault';
+import AggregateDetails from './src/methods/aggregateDetails';
 import SaveDailyNotes from './src/methods/saveDailyNotes';
-import { getImportedBookInfos } from './src/methods/getImportedInfo';
-import { IBookHighlightsPluginSearchModal, OverwriteBookModal } from './src/search';
+import SaveHighlights from './src/methods/saveHighlightsToVault';
+// import { IBookHighlightsPluginSearchModal } from './src/search';
 import { AppleBooksHighlightsImportPluginSettings, IBookHighlightsSettingTab } from './src/settings';
 
 export default class IBookHighlightsPlugin extends Plugin {
   settings: AppleBooksHighlightsImportPluginSettings;
   saveHighlights: SaveHighlights;
   saveDailyNotes: SaveDailyNotes;
+  aggregateDetails: AggregateDetails;
 
   async onload() {
     const settings = await this.loadSettings();
     this.saveHighlights = new SaveHighlights(this.app, settings);
     this.saveDailyNotes = new SaveDailyNotes(this.app, settings);
+    this.aggregateDetails = new AggregateDetails(this.app, settings);
 
     if (settings.importOnStart) {
       await this.aggregateAndSaveHighlights();
@@ -22,16 +23,14 @@ export default class IBookHighlightsPlugin extends Plugin {
 
     this.addRibbonIcon('book-open', this.manifest.name, async () => {
       try {
-        this.settings.backup
-          ? await this.aggregateAndSaveHighlights()
-              .then(() => {
-                new Notice('Apple Books highlights imported successfully');
-              })
-              .catch((error) => {
-                new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
-                console.error(`[${this.manifest.name}]: ${error}`);
-              })
-          : new OverwriteBookModal(this.app, this).open();
+        await this.aggregateAndSaveHighlights()
+          .then(() => {
+            new Notice('Apple Books highlights imported successfully');
+          })
+          .catch((error) => {
+            new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
+            console.error(`[${this.manifest.name}]: ${error}`);
+          });
       } catch (error) {
         console.error(`[${this.manifest.name}]: ${error}`);
       }
@@ -44,7 +43,7 @@ export default class IBookHighlightsPlugin extends Plugin {
       name: 'Import all',
       callback: async () => {
         try {
-          this.settings.backup ? await this.aggregateAndSaveHighlights() : new OverwriteBookModal(this.app, this).open();
+          await this.aggregateAndSaveHighlights();
         } catch (error) {
           new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
           console.error(`[${this.manifest.name}]: ${error}`);
@@ -52,18 +51,18 @@ export default class IBookHighlightsPlugin extends Plugin {
       },
     });
 
-    this.addCommand({
-      id: 'import-single-highlights',
-      name: 'From a specific book...',
-      callback: () => {
-        try {
-          new IBookHighlightsPluginSearchModal(this.app, this).open();
-        } catch (error) {
-          new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
-          console.error(`[${this.manifest.name}]: ${error}`);
-        }
-      },
-    });
+    // this.addCommand({
+    //   id: 'import-single-highlights',
+    //   name: 'From a specific book...',
+    //   callback: () => {
+    //     try {
+    //       new IBookHighlightsPluginSearchModal(this.app, this).open();
+    //     } catch (error) {
+    //       new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
+    //       console.error(`[${this.manifest.name}]: ${error}`);
+    //     }
+    //   },
+    // });
   }
 
   // biome-ignore lint/suspicious/noEmptyBlockStatements: The block is required for the plugin lifecycle.
@@ -80,21 +79,14 @@ export default class IBookHighlightsPlugin extends Plugin {
   }
 
   async aggregateAndSaveHighlights(): Promise<void> {
-
-    const importedBookInfos = await getImportedBookInfos(this.app, this.settings);
-
-    const highlights = await aggregateBookAndHighlightDetails(importedBookInfos);
-
+    const highlights = await this.aggregateDetails.aggregateAllBooks();
     if (highlights.length === 0) {
-      if (importedBookInfos.length > 0) {
-        new Notice('No new highlights to import.');
-      } else {
-        new Notice('No highlights found. Make sure you made some highlights in your Apple Books.');
-      }
+      new Notice('No new highlights to import.');
       return;
     }
 
     await this.saveHighlights.saveAllBooksHighlightsToVault(highlights);
+    new Notice(`Import completed. ${highlights.length} books' highlights imported.`);
 
     await this.saveDailyNotes.saveDailyNotes(highlights);
   }

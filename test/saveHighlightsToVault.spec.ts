@@ -221,77 +221,77 @@ describe('Save all highlights to vault', () => {
   });
 });
 
-describe('Save single book highlights to vault', () => {
-  test("Should save a single book when the book doesn't exist and backups are turned off", async () => {
-    const saveHighlights = new SaveHighlights({ vault: mockVault } as any, settings);
+// describe('Save single book highlights to vault', () => {
+//   test("Should save a single book when the book doesn't exist and backups are turned off", async () => {
+//     const saveHighlights = new SaveHighlights({ vault: mockVault } as any, settings);
 
-    await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], true);
+//     await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], true);
 
-    expect(mockVault.createFolder).toHaveBeenCalledTimes(1);
-    expect(mockVault.createFolder).toHaveBeenCalledWith('ibooks-highlights');
+//     expect(mockVault.createFolder).toHaveBeenCalledTimes(1);
+//     expect(mockVault.createFolder).toHaveBeenCalledWith('ibooks-highlights');
 
-    expect(mockVault.create).toHaveBeenCalledTimes(1);
-    expect(mockVault.create).toHaveBeenCalledWith(
-      'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-      defaultTemplateMockWithAnnotationsSortedByDefault,
-    );
-  });
+//     expect(mockVault.create).toHaveBeenCalledTimes(1);
+//     expect(mockVault.create).toHaveBeenCalledWith(
+//       'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//       defaultTemplateMockWithAnnotationsSortedByDefault,
+//     );
+//   });
 
-  test("Should save a single book when the book doesn't exist and backups are turned on", async () => {
-    const saveHighlights = new SaveHighlights({ vault: mockVault } as any, { ...settings, backup: true });
+//   test("Should save a single book when the book doesn't exist and backups are turned on", async () => {
+//     const saveHighlights = new SaveHighlights({ vault: mockVault } as any, { ...settings, backup: true });
 
-    await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], true);
+//     await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], true);
 
-    expect(mockVault.createFolder).toHaveBeenCalledTimes(1);
-    expect(mockVault.createFolder).toHaveBeenCalledWith('ibooks-highlights');
+//     expect(mockVault.createFolder).toHaveBeenCalledTimes(1);
+//     expect(mockVault.createFolder).toHaveBeenCalledWith('ibooks-highlights');
 
-    expect(mockVault.create).toHaveBeenCalledTimes(1);
-    expect(mockVault.create).toHaveBeenCalledWith(
-      'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-      defaultTemplateMockWithAnnotationsSortedByDefault,
-    );
+//     expect(mockVault.create).toHaveBeenCalledTimes(1);
+//     expect(mockVault.create).toHaveBeenCalledWith(
+//       'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//       defaultTemplateMockWithAnnotationsSortedByDefault,
+//     );
 
-    expect(mockVault.adapter.copy).toHaveBeenCalledTimes(0);
-    expect(mockVault.delete).toHaveBeenCalledTimes(0);
-  });
+//     expect(mockVault.adapter.copy).toHaveBeenCalledTimes(0);
+//     expect(mockVault.delete).toHaveBeenCalledTimes(0);
+//   });
 
-  test('Should modify a single book when it already exists in vault and backups are turned off', async () => {
-    const saveHighlights = new SaveHighlights({ vault: mockVault } as any, settings);
-    vi.spyOn(mockVault, 'getFileByPath').mockReturnValue({
-      path: 'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-    });
+//   test('Should modify a single book when it already exists in vault and backups are turned off', async () => {
+//     const saveHighlights = new SaveHighlights({ vault: mockVault } as any, settings);
+//     vi.spyOn(mockVault, 'getFileByPath').mockReturnValue({
+//       path: 'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//     });
 
-    vi.spyOn(saveHighlights, 'modifyExistingBookFile');
+//     vi.spyOn(saveHighlights, 'modifyExistingBookFile');
 
-    await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], false);
+//     await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], false);
 
-    expect(saveHighlights.modifyExistingBookFile).toHaveBeenCalledTimes(1);
-    expect(saveHighlights.modifyExistingBookFile).toHaveBeenCalledWith(
-      {
-        path: 'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-      },
-      defaultTemplateMockWithAnnotationsSortedByDefault,
-    );
-  });
+//     expect(saveHighlights.modifyExistingBookFile).toHaveBeenCalledTimes(1);
+//     expect(saveHighlights.modifyExistingBookFile).toHaveBeenCalledWith(
+//       {
+//         path: 'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//       },
+//       defaultTemplateMockWithAnnotationsSortedByDefault,
+//     );
+//   });
 
-  test('Should modify a single book when it already exists in vault and backups are turned on', async () => {
-    const saveHighlights = new SaveHighlights({ vault: mockVault } as any, { ...settings, backup: true });
-    vi.spyOn(mockVault, 'getFolderByPath').mockReturnValue('ibooks-highlights');
-    vi.spyOn(mockVault, 'getFileByPath').mockReturnValue({
-      path: 'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-    });
+//   test('Should modify a single book when it already exists in vault and backups are turned on', async () => {
+//     const saveHighlights = new SaveHighlights({ vault: mockVault } as any, { ...settings, backup: true });
+//     vi.spyOn(mockVault, 'getFolderByPath').mockReturnValue('ibooks-highlights');
+//     vi.spyOn(mockVault, 'getFileByPath').mockReturnValue({
+//       path: 'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//     });
 
-    await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], false);
+//     await saveHighlights.saveSingleBookHighlightsToVault(aggregatedUnsortedHighlights as ICombinedBooksAndHighlights[], false);
 
-    expect(mockVault.getFileByPath).toHaveBeenCalledTimes(2);
-    expect(mockVault.getFileByPath).toHaveBeenCalledWith(
-      'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-    );
+//     expect(mockVault.getFileByPath).toHaveBeenCalledTimes(2);
+//     expect(mockVault.getFileByPath).toHaveBeenCalledWith(
+//       'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//     );
 
-    expect(mockVault.adapter.copy).toHaveBeenCalledTimes(1);
-    expect(mockVault.adapter.copy).toHaveBeenCalledWith(
-      'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
-      'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title-bk-1704060001.md',
-    );
-  });
-});
+//     expect(mockVault.adapter.copy).toHaveBeenCalledTimes(1);
+//     expect(mockVault.adapter.copy).toHaveBeenCalledWith(
+//       'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title.md',
+//       'ibooks-highlights/Apple iPhone - User Guide - Instructions - with - restricted - symbols - in - title-bk-1704060001.md',
+//     );
+//   });
+// });

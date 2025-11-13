@@ -1,20 +1,27 @@
-const defaultTemplate = `Title:: 📕 {{{bookTitle}}}
-Author:: {{{bookAuthor}}}
-Link:: [Apple Books Link](ibooks://assetid/{{bookId}})
+const defaultTemplate = `---
+title: "{{{bookTitle}}}"
+author: "{{{bookAuthor}}}"
+genre: {{{bookGenre}}}
+bookId: {{{bookId}}}
+note_count: {{annotations.length}}
+book_last_opened_date: {{bookLastOpenedDate}}
+book_last_read_date: {{dateFormat bookLastOpenedDate "YYYY-MM-DD"}}
+book_finished_date: {{dateFormat bookFinishedDate "YYYY-MM-DD"}}
+apple_books_link: ibooks://assetid/{{bookId}}
+cover: "{{{bookCoverUrl}}}"
+---
+{{#each chapterAnnotations}}
 
-## Annotations
+{{#if (eq level 1)}}##{{else if (eq level 2)}}###{{else if (eq level 3)}}####{{/if}} {{{chapter}}}
+{{#each highlights}}
 
-Number of annotations:: {{annotations.length}}
+> [!quote] {{id}}
+{{#if contextualText}}> {{{contextualText}}}{{else}}> {{{highlight}}}{{/if}}  ^{{id}}
+{{#if note}}
 
-{{#each annotations}}
-----
-
-- 📖 Chapter:: {{#if chapter}}{{{chapter}}}{{else}}N/A{{/if}}
-- 🔖 Context:: {{#if contextualText}}{{{contextualText}}}{{else}}N/A{{/if}}
-- 🎯 Highlight:: {{{highlight}}}
-- 📝 Note:: {{#if note}}{{{note}}}{{else}}N/A{{/if}}
-- 📙 Highlight Link:: {{#if highlightLocation}}[Apple Books Highlight Link](ibooks://assetid/{{../bookId}}#{{highlightLocation}}){{else}}N/A{{/if}}
-
+> {{{note}}}
+{{/if}}
+{{/each}}
 {{/each}}
 `;
 

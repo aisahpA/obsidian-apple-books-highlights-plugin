@@ -1,10 +1,8 @@
-import { Notice } from 'obsidian';
 import type { App, TFile, Vault } from 'obsidian';
+import { Notice } from 'obsidian';
 import path from 'path';
 import type { AppleBooksHighlightsImportPluginSettings } from '../settings';
 import type { ICombinedBooksAndHighlights } from '../types';
-import { renderHighlightsTemplate } from './renderHighlightsTemplate';
-
 
 export default class SaveDailyNotes {
   private app: App;
@@ -17,17 +15,27 @@ export default class SaveDailyNotes {
     this.settings = settings;
   }
 
-
   async saveDailyNotes(highlights: ICombinedBooksAndHighlights[]): Promise<void> {
-
-    const dailyNoteFile = this.getDailyNoteFile();
-    if (!dailyNoteFile) {
-      new Notice(`Daily note for today does not exist. Please create it first.`);
+    if (!this.settings.dailyNotesToggle) {
       return;
     }
 
-    const dailyNoteContent = await this.buildDailyNoteContent(highlights);
-    if (dailyNoteContent.length == 0) {
+    for (let i = 0; i < this.settings.dailyNotesDays; i++) {
+      const day = window.moment().subtract(i, 'days');
+      await this.saveDailyNotesForSpecifiedDay(highlights, day);
+    }
+  }
+
+  private async saveDailyNotesForSpecifiedDay(highlights: ICombinedBooksAndHighlights[], day: moment.Moment): Promise<void> {
+    const dayFileName = day.format(this.settings.dailyNotesFormat);
+    const dailyNoteFile = this.getDailyNoteFile(dayFileName);
+    if (!dailyNoteFile) {
+      console.warn(`Daily note for ${dayFileName} does not exist. Please create it first.`);
+      return;
+    }
+
+    const dailyNoteContent = this.buildDailyNoteContent(highlights, day);
+    if (dailyNoteContent.length === 0) {
       return;
     }
 
@@ -36,36 +44,34 @@ export default class SaveDailyNotes {
     this.vault.modify(dailyNoteFile, freshContext);
   }
 
-  private getDailyNoteFile(): TFile {
-    const today = window.moment().format(this.settings.dailyNotesFormat);
-    const dailyNotePath = path.join(this.settings.dailyNotesLocation, `${today}.md`);
+  private getDailyNoteFile(dayfileName: string): TFile {
+    const dailyNotePath = path.join(this.settings.dailyNotesLocation, `${dayfileName}.md`);
     const dailyNoteFile = this.vault.getFileByPath(dailyNotePath) as TFile;
     return dailyNoteFile;
   }
 
-  private async buildDailyNoteContent(highlights: ICombinedBooksAndHighlights[]): Promise<string> {
+  private buildDailyNoteContent(highlights: ICombinedBooksAndHighlights[], day: moment.Moment): string {
     let dailyNoteContent = '';
-    const today = window.moment().format('YYYYMMDD');
+    const dayStr = day.format('YYYYMMDD');
 
     for (const combinedHighlight of highlights) {
-      const todayHighlights = combinedHighlight.annotations
-        .filter((a) => a.id.slice(0, 8) == today)
+      const dayHighlights = combinedHighlight.annotations
+        .filter((a) => a.id.slice(0, 8) === dayStr)
         .sort((a, b) => a.highlightCreationDate - b.highlightCreationDate);
 
-      if (todayHighlights.length === 0) {
+      if (dayHighlights.length === 0) {
         continue;
       }
 
-      const filename = await renderHighlightsTemplate(combinedHighlight, this.settings.filenameTemplate);
+      const filename = combinedHighlight.bookFileName;
 
-      dailyNoteContent += "### " + filename + "\n\n" +
-        todayHighlights.map((a) => `![[${filename}#^${a.id}]]\n`).join('\n') + '\n\n';
+      dailyNoteContent += `### ${filename}\n\n ${dayHighlights.map((a) => `![[${filename}#^${a.id}]]\n`).join('\n')}\n`;
     }
 
     return dailyNoteContent;
   }
 
-  private async insertAfter(fileContent: string, formatted: string): Promise<string> {
+  private insertAfter(fileContent: string, formatted: string): string {
     const targetString: string = this.settings.insertAfter;
     const targetRegex = new RegExp(`s*${targetString}s*`);
     const fileContentLines: string[] = this.getLinesInString(fileContent);
@@ -73,7 +79,7 @@ export default class SaveDailyNotes {
     const targetNotFound = targetPosition === -1;
     if (targetNotFound) {
       new Notice(`没有在Daily Note中找到区间开始：${targetString}！请检查Daily Notes设置`);
-      throw new Error('cannot find ' + targetString);
+      throw new Error(`cannot find ${targetString}`);
     }
     return this.insertTextAfterPosition(formatted, fileContent, targetPosition);
   }
@@ -83,20 +89,18 @@ export default class SaveDailyNotes {
     const pre = splitContent.slice(0, pos + 1).join('\n');
     const remainContent = splitContent.slice(pos + 1);
     const insertBefore = this.settings.insertBefore;
-    const endPostion = remainContent.findIndex((line) =>
-      new RegExp(`s*${insertBefore}s*`).test(line)
-    );
+    const endPostion = remainContent.findIndex((line) => new RegExp(`s*${insertBefore}s*`).test(line));
     const targetNotFound = endPostion === -1;
     if (targetNotFound) {
       new Notice(`没有在Daily Note中找到区间结束：${insertBefore}！请检查Daily Notes设置`);
-      throw new Error('cannot find ' + insertBefore);
+      throw new Error(`cannot find ${insertBefore}`);
     }
 
     const post = remainContent.slice(endPostion - 1).join('\n');
     return `${pre}\n${text}\n${post}`;
   }
 
-  getLinesInString = (input: string) => {
+  private getLinesInString = (input: string) => {
     const lines: string[] = [];
     let tempString = input;
 
@@ -110,6 +114,4 @@ export default class SaveDailyNotes {
 
     return lines;
   };
-
-
 }

@@ -34,6 +34,13 @@ export interface IHighlight {
   highlightCreationDate: number;
   highlightModificationDate: number;
 }
+
+export interface IChapterHighlight {
+  chapter: string;
+  level: number;
+  highlights: IHighlight[];
+}
+
 export interface ICombinedBooksAndHighlights {
   bookTitle: string;
   bookId: string;
@@ -43,8 +50,9 @@ export interface ICombinedBooksAndHighlights {
   bookLastOpenedDate: number;
   bookFinishedDate: number | null;
   bookCoverUrl: string;
-  bookLastAnnotationDate: number;
   annotations: IHighlight[];
+  chapterAnnotations: IChapterHighlight[];
+  bookFileName: string;
 }
 
 export enum IHighlightsSortingCriterion {
@@ -63,8 +71,15 @@ export interface IBookHighlightsPluginSettings {
   template: Template;
 }
 
-export type ImportedBookInfo = {
+export interface IVaultBookInfo {
   bookId: string;
   bookCoverUrl: string;
-  bookLastAnnotationDate: number;
+  bookLastOpenedDate: number;
+  noteCount: number;
 };
+
+export interface ISuggestBook {
+  bookId: string;
+  bookTitle: string;
+  bookAuthor: string;
+}

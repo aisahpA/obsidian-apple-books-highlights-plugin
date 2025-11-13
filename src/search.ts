@@ -1,10 +1,8 @@
-import { type App, Modal, Notice, Setting, SuggestModal } from 'obsidian';
+import { type App, Notice, SuggestModal } from 'obsidian';
 import type IBookHighlightsPlugin from '../main';
-import { aggregateBookAndHighlightDetails } from './methods/aggregateDetails';
-import type { ICombinedBooksAndHighlights } from './types';
-import { checkBookExistence } from './utils/checkBookExistence';
+import type { ISuggestBook } from './types';
 
-abstract class IBookHighlightsPluginSuggestModal extends SuggestModal<ICombinedBooksAndHighlights> {
+abstract class IBookHighlightsPluginSuggestModal extends SuggestModal<ISuggestBook> {
   plugin: IBookHighlightsPlugin;
   constructor(app: App, plugin: IBookHighlightsPlugin) {
     super(app);
@@ -13,9 +11,9 @@ abstract class IBookHighlightsPluginSuggestModal extends SuggestModal<ICombinedB
 }
 
 export class IBookHighlightsPluginSearchModal extends IBookHighlightsPluginSuggestModal {
-  async getSuggestions(query: string): Promise<ICombinedBooksAndHighlights[]> {
+  async getSuggestions(query: string): Promise<ISuggestBook[]> {
     try {
-      const allBooks = await aggregateBookAndHighlightDetails();
+      const allBooks = await this.plugin.aggregateDetails.getSuggestBooks();
 
       return allBooks.filter((book) => {
         const titleMatch = book.bookTitle.toLowerCase().includes(query.toLowerCase());
@@ -30,80 +28,21 @@ export class IBookHighlightsPluginSearchModal extends IBookHighlightsPluginSugge
     }
   }
 
-  renderSuggestion(value: ICombinedBooksAndHighlights, el: HTMLElement) {
+  renderSuggestion(value: ISuggestBook, el: HTMLElement) {
     el.createEl('div', { text: value.bookTitle });
     el.createEl('small', { text: value.bookAuthor });
   }
 
-  async onChooseSuggestion(item: ICombinedBooksAndHighlights) {
-    const doesBookFileExist = checkBookExistence(item.bookTitle, this.app.vault, this.plugin.settings);
-
-    const isBackupEnabled = this.plugin.settings.backup;
-
-    if ((!doesBookFileExist && !isBackupEnabled) || (!doesBookFileExist && isBackupEnabled)) {
-      await this.plugin.saveHighlights.saveSingleBookHighlightsToVault([item], true);
-    } else if (doesBookFileExist && !isBackupEnabled) {
-      new OverwriteBookModal(this.app, this.plugin, item).open();
-    } else if (doesBookFileExist && isBackupEnabled) {
-      await this.plugin.saveHighlights.saveSingleBookHighlightsToVault([item], false);
-    } else {
-      await this.plugin.saveHighlights.saveSingleBookHighlightsToVault([item], true);
-    }
-  }
-}
-
-// This class is used to display a modal that asks for the user's consent
-// to overwrite the existing book in the highlights folder
-// It takes an optional `item` parameter with the selected book highlights
-// When the parameter is not provided, the modal asks for the consent
-// to overwrite all the books
-export class OverwriteBookModal extends Modal {
-  plugin: IBookHighlightsPlugin;
-  item?: ICombinedBooksAndHighlights;
-
-  constructor(app: App, plugin: IBookHighlightsPlugin, item?: ICombinedBooksAndHighlights) {
-    super(app);
-    this.plugin = plugin;
-    this.item = item;
-  }
-
-  onOpen() {
-    const { contentEl } = this;
-    const bookToOverwrite = this.item;
-
-    if (bookToOverwrite) {
-      contentEl.createEl('p', { text: 'The selected book already exists in your highlights folder:' });
-      contentEl.createEl('p', { text: `${bookToOverwrite.bookTitle}`, cls: 'modal-rewrite-book-title' });
-      contentEl.createEl('p', { text: 'Would you like to proceed with the overwrite?' });
-    } else {
-      contentEl.createEl('span', { text: 'Bulk import will overwrite' });
-      contentEl.createEl('span', { text: ' ALL THE BOOKS ', cls: 'modal-rewrite-all-books' });
-      contentEl.createEl('span', { text: 'in your highlights folder' });
-      contentEl.createEl('p', { text: 'Would you like to proceed with the overwrite?' });
+  async onChooseSuggestion(item: ISuggestBook) {
+    const bookAndHighlights = await this.plugin.aggregateDetails.aggregateOneBook(item.bookId);
+    if (!bookAndHighlights) {
+      new Notice('No changes in book highlights, no need to import!');
+      return;
     }
 
-    new Setting(contentEl)
-      .addButton((YesButton) => {
-        YesButton.setButtonText('Yes')
-          .setCta()
-          .onClick(async () => {
-            bookToOverwrite
-              ? await this.plugin.saveHighlights.saveSingleBookHighlightsToVault([bookToOverwrite], false)
-              : await this.plugin.aggregateAndSaveHighlights();
+    await this.plugin.saveHighlights.saveAllBooksHighlightsToVault([bookAndHighlights]);
+    new Notice(`Imported highlights from ${bookAndHighlights.bookTitle}`);
 
-            this.close();
-          });
-      })
-
-      .addButton((NoButton) => {
-        NoButton.setButtonText('No').onClick(() => {
-          this.close();
-        });
-      });
-  }
-
-  onClose() {
-    const { contentEl } = this;
-    contentEl.empty();
+    await this.plugin.saveDailyNotes.saveDailyNotes([bookAndHighlights]);
   }
 }

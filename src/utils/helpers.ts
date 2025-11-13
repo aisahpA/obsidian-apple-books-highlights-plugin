@@ -21,13 +21,6 @@ export const calculateAppleDate = (date: number) => {
   return calculatedDate;
 };
 
-export const calculateAnnotionId = (date: number): string => {
-  const calculatedDate = calculateAppleDate(date);
-  const formattedDate = calculatedDate.format("YYYYMMDDHHmmss");
-
-  return formattedDate;
-};
-
 (() => {
   Handlebars.registerHelper('eq', function (a, b) {
     if (a == b) {
@@ -42,19 +35,6 @@ export const calculateAnnotionId = (date: number): string => {
     const formattedDate = calculatedDate.format(format);
 
     return formattedDate;
-  });
-
-  // 2025-10-30 判断章节是否变化的辅助函数
-  Handlebars.registerHelper('hasChapterChanged', function (annotations, index, options) {
-    if (index === 0) return options.fn(this);
-
-    const currentChapter = annotations[index].chapter;
-    const previousChapter = annotations[index - 1].chapter;
-
-    if (currentChapter !== previousChapter) {
-      return options.fn(this);
-    }
-    return options.inverse(this);
   });
 
 })();

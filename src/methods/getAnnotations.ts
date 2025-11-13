@@ -10,3 +10,12 @@ export const getAnnotations = async (): Promise<IBookAnnotation[]> => {
 
   return annotationDetails;
 };
+
+export const getAnnotationsForOneBook = async (bookId: string): Promise<IBookAnnotation[]> => {
+  const annotationDetails = (await annotationsRequest(
+    HIGHLIGHTS_DB_PATH,
+    `SELECT ${HIGHLIGHTS_LIBRARY_COLUMNS.join(', ')} FROM ${HIGHLIGHTS_LIBRARY_NAME} WHERE ZANNOTATIONDELETED IS 0 AND ZANNOTATIONSELECTEDTEXT IS NOT NULL AND ZANNOTATIONASSETID = '${bookId}'`,
+  )) as IBookAnnotation[];
+
+  return annotationDetails;
+};

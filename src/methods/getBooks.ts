@@ -10,3 +10,12 @@ export const getBooks = async (): Promise<IBook[]> => {
 
   return bookDetails;
 };
+
+export const getOneBook = async (bookId: string): Promise<IBook> => {
+  const bookDetails = (await dbRequest(
+    BOOKS_DB_PATH,
+    `SELECT ${BOOKS_LIBRARY_COLUMNS.join(', ')} FROM ${BOOKS_LIBRARY_NAME} WHERE ZASSETID = '${bookId}'`,
+  )) as IBook[];
+
+  return bookDetails[0];
+};
