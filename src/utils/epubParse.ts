@@ -4,7 +4,7 @@ import JSZip from 'jszip';
 import * as path from 'path';
 import type { IHighlight } from 'src/types';
 
-interface EpubParseResult {
+export interface EpubParseResult {
   meta: EpubMeta;
   toc: TocItem[];
 }

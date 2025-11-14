@@ -23,15 +23,9 @@ export default class IBookHighlightsPlugin extends Plugin {
 
     this.addRibbonIcon('book-open', this.manifest.name, async () => {
       try {
-        await this.aggregateAndSaveHighlights()
-          .then(() => {
-            new Notice('Apple Books highlights imported successfully');
-          })
-          .catch((error) => {
-            new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
-            console.error(`[${this.manifest.name}]: ${error}`);
-          });
+        await this.aggregateAndSaveHighlights();
       } catch (error) {
+        new Notice(`[${this.manifest.name}]:\nError importing highlights. Check console for details (⌥ ⌘ I)`, 0);
         console.error(`[${this.manifest.name}]: ${error}`);
       }
     });
@@ -70,7 +64,6 @@ export default class IBookHighlightsPlugin extends Plugin {
 
   async loadSettings() {
     this.settings = Object.assign(new AppleBooksHighlightsImportPluginSettings(), await this.loadData());
-
     return this.settings;
   }
 

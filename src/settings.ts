@@ -1,6 +1,6 @@
 import { type App, Notice, PluginSettingTab, Setting } from 'obsidian';
 import type IBookHighlightsPlugin from '../main';
-import defaultTemplate, { allowedFilenameTemplateVariables } from './template';
+import defaultTemplate, { allowedFilenameTemplateVariables, defaultSingleHighlightTemplate } from './template';
 import { type IBookHighlightsPluginSettings, IHighlightsSortingCriterion } from './types';
 
 export class AppleBooksHighlightsImportPluginSettings implements IBookHighlightsPluginSettings {
@@ -10,6 +10,8 @@ export class AppleBooksHighlightsImportPluginSettings implements IBookHighlights
   highlightsSortingCriterion = IHighlightsSortingCriterion.CreationDateOldToNew;
   template = defaultTemplate;
   filenameTemplate = `{{{${allowedFilenameTemplateVariables[0]}}}}`;
+  everyHighlightOneFileToggle = false;
+  singleHighlightTemplate = defaultSingleHighlightTemplate;
   noteCountLimit = -1;
   showEmptyChapterTitleToggle = true;
   localEpubBooksFolder = '';
@@ -58,6 +60,11 @@ export class IBookHighlightsSettingTab extends PluginSettingTab {
     // 模板设置
     this.templateSetting();
     this.templateFileNameSetting();
+    this.saveEveryHightOneFile();
+    const saveEveryHightOneFile = this.plugin.settings.everyHighlightOneFileToggle;
+    if (saveEveryHightOneFile) {
+      this.templateSingleHighlightSetting();
+    }
     this.resetTemplateSetting();
 
     this.creatorShow();
@@ -200,6 +207,38 @@ export class IBookHighlightsSettingTab extends PluginSettingTab {
     });
   }
 
+  private saveEveryHightOneFile(): void {
+    new Setting(this.containerEl)
+      .setName('是否每个高亮保存一个文件？')
+      .setHeading()
+      .addToggle((toggle) => {
+        return toggle.setValue(this.plugin.settings.everyHighlightOneFileToggle).onChange(async (value) => {
+          this.plugin.settings.everyHighlightOneFileToggle = value;
+          await this.plugin.saveSettings();
+          this.display();
+        });
+      });
+  }
+
+  private templateSingleHighlightSetting(): void {
+    new Setting(this.containerEl)
+      .setName('Template Single Highlight')
+      .setDesc('Template for one highlight file')
+      .setClass('ibooks-highlights-template')
+      .addTextArea((text) => {
+        text
+          .setPlaceholder('Template')
+          .setValue(this.plugin.settings.singleHighlightTemplate)
+          .onChange(async (value) => {
+            const valueToSet = value === '' ? defaultSingleHighlightTemplate : value;
+            this.plugin.settings.singleHighlightTemplate = valueToSet;
+
+            await this.plugin.saveSettings();
+          });
+        return text;
+      });
+  }
+
   private resetTemplateSetting(): void {
     new Setting(this.containerEl)
       .setName('Reset template')
@@ -207,6 +246,7 @@ export class IBookHighlightsSettingTab extends PluginSettingTab {
       .addButton((button) => {
         button.setButtonText('Reset template').onClick(async () => {
           this.plugin.settings.template = defaultTemplate;
+          this.plugin.settings.singleHighlightTemplate = defaultSingleHighlightTemplate;
 
           await this.plugin.saveSettings();
           this.display();
@@ -375,9 +415,9 @@ export class IBookHighlightsSettingTab extends PluginSettingTab {
     // 添加第一个文本输入框
     setting.addText((input) => {
       input.setValue(this.plugin.settings.insertAfter).onChange(async (value: string) => {
-          this.plugin.settings.insertAfter = value;
-          await this.plugin.saveSettings();
-        });
+        this.plugin.settings.insertAfter = value;
+        await this.plugin.saveSettings();
+      });
     });
 
     // 添加"至"文本标签
@@ -391,9 +431,9 @@ export class IBookHighlightsSettingTab extends PluginSettingTab {
     // 添加第二个文本输入框
     setting.addText((input) => {
       input.setValue(this.plugin.settings.insertBefore).onChange(async (value: string) => {
-          this.plugin.settings.insertBefore = value;
-          await this.plugin.saveSettings();
-        });
+        this.plugin.settings.insertBefore = value;
+        await this.plugin.saveSettings();
+      });
     });
   }
 }

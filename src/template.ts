@@ -9,6 +9,8 @@ book_last_read_date: {{dateFormat bookLastOpenedDate "YYYY-MM-DD"}}
 book_finished_date: {{dateFormat bookFinishedDate "YYYY-MM-DD"}}
 apple_books_link: ibooks://assetid/{{bookId}}
 cover: "{{{bookCoverUrl}}}"
+tags:
+  - books
 ---
 {{#each chapterAnnotations}}
 
@@ -33,5 +35,22 @@ export const allowedFilenameTemplateVariables = [
   'bookGenre',
   'bookLanguage',
 ];
+
+export const defaultSingleHighlightTemplate = `---
+bookId: {{{bookId}}}
+bookTitle: {{{bookTitle}}}
+chapter: {{{chapter}}}
+created: {{dateFormat highlightCreationDate "YYYY-MM-DD"}}
+highlight_modification_date: {{highlightModificationDate}}
+apple_books_link: {{#if highlightLocation}}ibooks://assetid/{{bookId}}#{{highlightLocation}}{{/if}}
+tags: 
+  - highlight
+---
+{{#if contextualText}}{{{contextualText}}}{{else}}{{{highlight}}}{{/if}}
+{{#if note}}
+
+> {{{note}}}
+{{/if}}
+`;
 
 export default defaultTemplate;

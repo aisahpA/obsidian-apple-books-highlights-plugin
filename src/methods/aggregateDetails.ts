@@ -3,7 +3,7 @@ import path from 'path';
 import type { AppleBooksHighlightsImportPluginSettings } from '../settings';
 import type { IBook, IBookAnnotation, ICombinedBooksAndHighlights, IHighlight, ISuggestBook } from '../types';
 import { calculateAppleDate, preserveNewlineIndentation, removeTrailingSpaces } from '../utils';
-import { copyCoverImageFromEpub, parseEpub } from '../utils/epubParse';
+import { copyCoverImageFromEpub, type EpubParseResult, parseEpub } from '../utils/epubParse';
 import { getAnnotationsForOneBook } from './getAnnotations';
 import { getBooks, getOneBook } from './getBooks';
 import { renderHighlightsTemplate } from './renderHighlightsTemplate';
@@ -91,7 +91,11 @@ export default class AggregateDetails {
     combinedBook.annotations = this.assembleHighlights(annotations);
 
     // 组装章节标注
-    await this.assembleChapterHighlights(combinedBook);
+    const parseResult = await this.parseEpubBook(combinedBook);
+    if (parseResult) {
+      await this.supplyBookInfo(combinedBook, parseResult);
+      await this.assembleChapterHighlights(combinedBook, parseResult);
+    }
 
     return combinedBook;
   }
@@ -142,25 +146,21 @@ export default class AggregateDetails {
     });
   }
 
-  private async assembleChapterHighlights(combinedBook: ICombinedBooksAndHighlights) {
+  private async parseEpubBook(combinedBook: ICombinedBooksAndHighlights): Promise<EpubParseResult | null> {
     // 解析 EPUB 图书
-    const bookLocalPath = path.join(this.settings.localEpubBooksFolder, `${combinedBook.bookTitle}.epub`);
+    const bookLocalPath = this.getEpubBookLocalPath(combinedBook.bookTitle);;
     let parseResult;
     try {
       parseResult = await parseEpub(bookLocalPath, combinedBook.annotations);
     } catch (error) {
       new Notice(`Error parsing EPUB: ${error.message}`);
       console.error(error);
-      return;
+      return null;
     }
-    // 目录
-    combinedBook.chapterAnnotations = parseResult.toc.map((chapter) => {
-      return {
-        chapter: chapter.title,
-        level: chapter.level,
-        highlights: chapter.highlights || [],
-      };
-    });
+    return parseResult;
+  }
+
+  private async supplyBookInfo(combinedBook: ICombinedBooksAndHighlights, parseResult: EpubParseResult) {
     // 作者、出版社、语言
     if (!combinedBook.bookAuthor) {
       combinedBook.bookAuthor = parseResult.meta.creator;
@@ -172,29 +172,68 @@ export default class AggregateDetails {
       combinedBook.bookLanguage = parseResult.meta.language;
     }
     // 封面
-    combinedBook.bookCoverUrl = await this.dealWithCover(combinedBook.bookCoverUrl,
-      parseResult.meta.coverHref, bookLocalPath, combinedBook.bookTitle);
+    await this.dealWithCover(combinedBook, parseResult.meta.coverHref);
   }
 
-  private async dealWithCover(beforeCover: string, parseCoverHref: string, bookLocalPath: string, bookTitle: string): Promise<string> {
-    if (beforeCover) {
-      return beforeCover;
+  private async assembleChapterHighlights(combinedBook: ICombinedBooksAndHighlights, parseResult: EpubParseResult) {
+    combinedBook.chapterAnnotations = parseResult.toc.map((chapter) => {
+      return {
+        chapter: chapter.title,
+        level: chapter.level,
+        highlights: chapter.highlights || [],
+      };
+    });
+    // 过滤空的目录，但保留上层目录
+    if (!this.settings.showEmptyChapterTitleToggle) {
+      combinedBook.chapterAnnotations = combinedBook.chapterAnnotations.filter((chapter, index, array) => {
+        // 如果章节本身有高亮，则保留
+        if (chapter.highlights.length > 0) {
+          return true;
+        }
+
+        // 检查后续章节中是否存在子章节（级别更高且可能是其子章节）
+        for (let i = index + 1; i < array.length; i++) {
+          const nextChapter = array[i];
+          // 如果遇到同级或上级章节，停止查找
+          if (nextChapter.level <= chapter.level) {
+            break;
+          }
+          // 如果找到下级章节且包含高亮，则保留当前章节
+          if (nextChapter.level > chapter.level && nextChapter.highlights.length > 0) {
+            return true;
+          }
+        }
+
+        return false;
+      });
+    }
+  }
+
+  private async dealWithCover(combinedBook: ICombinedBooksAndHighlights, parseCoverHref: string): Promise<void> {
+    if (combinedBook.bookCoverUrl) {
+      return;
     }
     if (!this.settings.coverSaveLocation) {
-      return '';
+      return;
     }
     if (!parseCoverHref) {
-      return '';
+      return;
     }
     // 获取绝对路径
     const coverSaveFullPath = this.vaultFileUtils.getFolderSystemAbsPath(this.settings.coverSaveLocation);
     if (coverSaveFullPath) {
-      const coverfileName = await copyCoverImageFromEpub(bookLocalPath, parseCoverHref, coverSaveFullPath, bookTitle,);
+      const bookLocalPath = this.getEpubBookLocalPath(combinedBook.bookTitle);
+      const coverfileName = await copyCoverImageFromEpub(bookLocalPath, parseCoverHref, coverSaveFullPath, combinedBook.bookTitle,);
       if (coverfileName) {
-        return `[[${coverfileName}]]`;
+        combinedBook.bookCoverUrl = `[[${coverfileName}]]`;
+        return;
       }
     }
     new Notice(`Error: cover save loaction(${this.settings.coverSaveLocation}) is invalid.`);
-    return '';
+    return;
+  }
+
+  private getEpubBookLocalPath(bookTitle: string): string {
+    return path.join(this.settings.localEpubBooksFolder, `${bookTitle}.epub`);
   }
 }
