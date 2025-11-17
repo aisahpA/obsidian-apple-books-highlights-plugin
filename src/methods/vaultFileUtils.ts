@@ -1,5 +1,4 @@
-import type { App, TFile } from 'obsidian';
-import { FileSystemAdapter, Notice } from 'obsidian';
+import { FileSystemAdapter, Notice, type App, type TFile } from 'obsidian';
 import path from 'path';
 import type { AppleBooksHighlightsImportPluginSettings } from '../settings';
 import type { IVaultBookInfo } from '../types';
@@ -48,9 +47,8 @@ export default class VaultFileUtils {
 
     return {
       bookId: frontmatter.bookId,
-      bookCoverUrl: frontmatter.cover,
-      bookLastOpenedDate: frontmatter.book_last_opened_date,
-      noteCount: frontmatter.note_count,
+      bookLastAnnotionModifyDate: frontmatter.bookLastAnnotionModifyDate,
+      cover: frontmatter.cover,
     };
   }
 

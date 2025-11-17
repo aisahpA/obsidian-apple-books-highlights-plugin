@@ -34,31 +34,30 @@ export default class SaveHighlights {
     }
   }
 
-  async saveHighlightSplitByFile(combinedHighlight: ICombinedBooksAndHighlights) {
+  async saveHighlightSplitByFile(combinedBook: ICombinedBooksAndHighlights) {
     // 创建一个文件夹，存放每个书籍的所有高亮文件
-    const bookFolderPath = path.join(this.settings.highlightsFolder, combinedHighlight.bookFileName);
+    const bookFolderPath = path.join(this.settings.highlightsFolder, combinedBook.bookFileName);
     const folder = this.vault.getFolderByPath(bookFolderPath);
     if (!folder) {
       await this.vault.createFolder(bookFolderPath);
     }
     // 遍历高亮
-    for (const highlight of combinedHighlight.annotations) {
+    for (const highlight of combinedBook.annotations) {
       // 判断是否发生变更
       const filePath = path.join(bookFolderPath, `${highlight.id}.md`);
       const vaultFile = this.vault.getFileByPath(filePath) as TFile;
       if (vaultFile) {
         const cache = this.app.metadataCache.getFileCache(vaultFile);
         const frontmatter = cache?.frontmatter;
-        if (frontmatter?.highlight_modification_date === highlight.highlightModificationDate) {
+        if (frontmatter?.highlightModificationDate === highlight.highlightModificationDate) {
           continue;
         }
       }
 
-      const params = {
-        bookId: combinedHighlight.bookId,
-        bookTitle: combinedHighlight.bookTitle,
-      }
-      const renderedTemplate = await renderSingleHighlightTemplate(highlight, params, this.settings.singleHighlightTemplate);
+      const renderedTemplate = await renderSingleHighlightTemplate(highlight,
+        combinedBook.bookId,
+        combinedBook.bookTitle,
+        this.settings.singleHighlightTemplate);
       if (vaultFile) {
         await this.vault.modify(vaultFile, renderedTemplate);
       } else {

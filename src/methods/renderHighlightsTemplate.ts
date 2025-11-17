@@ -15,20 +15,22 @@ const getCompiledTemplate = (() => {
   };
 })();
 
-export const renderHighlightsTemplate = async (highlight: ICombinedBooksAndHighlights, template: string) => {
+export const renderFileNameTemplate = async (highlight: ICombinedBooksAndHighlights, template: string) => {
   const compiledTemplate = getCompiledTemplate(template);
-  const renderedTemplate = compiledTemplate(highlight);
-
-  return renderedTemplate;
+  return compiledTemplate(highlight);
 }
 
-export const renderSingleHighlightTemplate = async (highlight: IHighlight, params: any, template: string) => {
+export const renderHighlightsTemplate = async (highlight: ICombinedBooksAndHighlights, template: string) => {
+  const compiledTemplate = getCompiledTemplate(template);
+  return compiledTemplate(highlight);
+}
+
+export const renderSingleHighlightTemplate = async (highlight: IHighlight, bookId: string, bookTitle: string, template: string) => {
   const compiledTemplate = getCompiledTemplate(template);
   const context = {
     ...highlight,
-    ...params,
+    bookId,
+    bookTitle,
   };
-  const renderedTemplate = compiledTemplate(context);
-
-  return renderedTemplate;
+  return compiledTemplate(context);
 }

@@ -4,9 +4,9 @@ import type { AppleBooksHighlightsImportPluginSettings } from '../settings';
 import type { IBook, IBookAnnotation, ICombinedBooksAndHighlights, IHighlight, ISuggestBook } from '../types';
 import { calculateAppleDate, preserveNewlineIndentation, removeTrailingSpaces } from '../utils';
 import { copyCoverImageFromEpub, type EpubParseResult, parseEpub } from '../utils/epubParse';
-import { getAnnotationsForOneBook } from './getAnnotations';
+import { getAnnotationsForOneBook, getBookIdAndLastAnnotionModifyDateMap } from './getAnnotations';
 import { getBooks, getOneBook } from './getBooks';
-import { renderHighlightsTemplate } from './renderHighlightsTemplate';
+import { renderFileNameTemplate } from './renderHighlightsTemplate';
 
 import VaultFileUtils from './vaultFileUtils';
 
@@ -37,12 +37,13 @@ export default class AggregateDetails {
 
   async aggregateAllBooks(): Promise<ICombinedBooksAndHighlights[]> {
     const books = await getBooks();
+    const bookIdAndLastAnnotionModifyDateMap = await getBookIdAndLastAnnotionModifyDateMap();
     const results: ICombinedBooksAndHighlights[] = [];
 
     // 分批处理
     for (let i = 0; i < books.length; i += this.threadNum) {
       const batch = books.slice(i, i + this.threadNum);
-      const batchResults = await Promise.all(batch.map((book) => this.aggregateOneByIBook(book)));
+      const batchResults = await Promise.all(batch.map((book) => this.aggregateOneByIBook(book, bookIdAndLastAnnotionModifyDateMap)));
       results.push(...batchResults.filter((result) => result !== null) as ICombinedBooksAndHighlights[]);
     }
     return results;
@@ -50,41 +51,38 @@ export default class AggregateDetails {
 
   async aggregateOneBook(bookId: string): Promise<ICombinedBooksAndHighlights | null> {
     const book = await getOneBook(bookId);
-    return await this.aggregateOneByIBook(book);
+    const bookIdAndLastAnnotionModifyDateMap = await getBookIdAndLastAnnotionModifyDateMap(bookId);
+    return await this.aggregateOneByIBook(book, bookIdAndLastAnnotionModifyDateMap);
   }
 
-  private async aggregateOneByIBook(book: IBook): Promise<ICombinedBooksAndHighlights | null> {
-    const combinedBook = this.assembleCombinedBookBase(book);
+  private async aggregateOneByIBook(book: IBook, bookIdAndLastAnnotionModifyDateMap: Map<string, number>): Promise<ICombinedBooksAndHighlights | null> {
+    const lastAnnotionModifyDate = bookIdAndLastAnnotionModifyDateMap.get(book.ZASSETID);
+    if (!lastAnnotionModifyDate) {
+      return null;
+    }
+    const combinedBook = this.assembleCombinedBookBase(book, lastAnnotionModifyDate);
 
     // 生成书籍文件名
-    const bookFileName = await renderHighlightsTemplate(combinedBook, this.settings.filenameTemplate);
-    combinedBook.bookFileName = bookFileName;
+    combinedBook.bookFileName = await renderFileNameTemplate(combinedBook, this.settings.filenameTemplate);
 
     // 获取已导入书籍信息
-    const vaultBookInfo = this.vaultFileUtils.getOneBookInfoFromVault(bookFileName);
+    const vaultBookInfo = this.vaultFileUtils.getOneBookInfoFromVault(combinedBook.bookFileName);
 
-    // 如果数据库中的最后打开时间与 vault 中存储的相同，则跳过该书籍的导入
-    if (vaultBookInfo?.bookLastOpenedDate && vaultBookInfo.bookLastOpenedDate === combinedBook.bookLastOpenedDate) {
+    // 如果数据库中的最后修改时间与 vault 中存储的相同，则跳过该书籍的导入
+    if (vaultBookInfo?.bookLastAnnotionModifyDate && vaultBookInfo.bookLastAnnotionModifyDate === combinedBook.bookLastAnnotionModifyDate) {
       return null;
     }
 
     const annotations = await getAnnotationsForOneBook(combinedBook.bookId);
-    if (annotations.length === 0) {
-      return null;
-    }
 
+    // 如果标注数量小于等于指定数量，则跳过
     if (this.settings.noteCountLimit !== -1 && annotations.length <= this.settings.noteCountLimit) {
       return null;
     }
 
-    // 如果数据库中的笔记数量与 vault 中存储的相同，则跳过该书籍的导入
-    if (vaultBookInfo?.noteCount && vaultBookInfo.noteCount === annotations.length) {
-      return null;
-    }
-
-    // 如果 vault 中的封面 URL 存在，则使用它
-    if (vaultBookInfo?.bookCoverUrl) {
-      combinedBook.bookCoverUrl = vaultBookInfo.bookCoverUrl;
+    // 优先使用 vault 中的封面 URL
+    if (vaultBookInfo?.cover) {
+      combinedBook.bookCoverUrl = vaultBookInfo.cover;
     }
 
     // 组装标注
@@ -100,7 +98,7 @@ export default class AggregateDetails {
     return combinedBook;
   }
 
-  private assembleCombinedBookBase(book: IBook): ICombinedBooksAndHighlights {
+  private assembleCombinedBookBase(book: IBook, lastAnnotionModifyDate: number): ICombinedBooksAndHighlights {
     return {
       bookTitle: this.cleanTitle(book.ZTITLE),
       bookId: book.ZASSETID,
@@ -112,6 +110,7 @@ export default class AggregateDetails {
       bookCoverUrl: book.ZCOVERURL,
       annotations: [],
       chapterAnnotations: [],
+      bookLastAnnotionModifyDate: lastAnnotionModifyDate,
       bookFileName: '',
     };
   }

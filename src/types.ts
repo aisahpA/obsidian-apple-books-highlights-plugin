@@ -52,6 +52,7 @@ export interface ICombinedBooksAndHighlights {
   bookCoverUrl: string;
   annotations: IHighlight[];
   chapterAnnotations: IChapterHighlight[];
+  bookLastAnnotionModifyDate: number;
   bookFileName: string;
 }
 
@@ -73,9 +74,8 @@ export interface IBookHighlightsPluginSettings {
 
 export interface IVaultBookInfo {
   bookId: string;
-  bookCoverUrl: string;
-  bookLastOpenedDate: number;
-  noteCount: number;
+  bookLastAnnotionModifyDate: number;
+  cover: string;
 };
 
 export interface ISuggestBook {

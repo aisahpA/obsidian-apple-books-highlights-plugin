@@ -1,16 +1,16 @@
 const defaultTemplate = `---
-title: "{{{bookTitle}}}"
-author: "{{{bookAuthor}}}"
-genre: {{{bookGenre}}}
 bookId: {{{bookId}}}
-note_count: {{annotations.length}}
-book_last_opened_date: {{bookLastOpenedDate}}
-book_last_read_date: {{dateFormat bookLastOpenedDate "YYYY-MM-DD"}}
-book_finished_date: {{dateFormat bookFinishedDate "YYYY-MM-DD"}}
-apple_books_link: ibooks://assetid/{{bookId}}
+bookName: {{{bookTitle}}}
+author: {{{bookAuthor}}}
+genre: {{{bookGenre}}}
+bookLastAnnotionModifyDate: {{bookLastAnnotionModifyDate}}
+lastMarkDate: {{dateFormat bookLastAnnotionModifyDate "YYYY-MM-DD HH:mm"}}
+finishedDate: {{dateFormat bookFinishedDate "YYYY-MM-DD"}}
+noteCount: {{annotations.length}}
+appleBooksLink: ibooks://assetid/{{bookId}}
 cover: "{{{bookCoverUrl}}}"
 tags:
-  - books
+  - books/apple
 ---
 {{#each chapterAnnotations}}
 
@@ -37,12 +37,13 @@ export const allowedFilenameTemplateVariables = [
 ];
 
 export const defaultSingleHighlightTemplate = `---
-bookId: {{{bookId}}}
-bookTitle: {{{bookTitle}}}
-chapter: {{{chapter}}}
 created: {{dateFormat highlightCreationDate "YYYY-MM-DD"}}
-highlight_modification_date: {{highlightModificationDate}}
-apple_books_link: {{#if highlightLocation}}ibooks://assetid/{{bookId}}#{{highlightLocation}}{{/if}}
+modified: {{dateFormat highlightModificationDate "YYYY-MM-DD"}}
+bookId: {{{bookId}}}
+bookName: {{{bookTitle}}}
+chapter: {{{chapter}}}
+highlightModificationDate: {{highlightModificationDate}}
+appleBooksLink: {{#if highlightLocation}}ibooks://assetid/{{bookId}}#{{highlightLocation}}{{/if}}
 tags: 
   - highlight
 ---
