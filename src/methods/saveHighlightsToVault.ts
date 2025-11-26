@@ -35,6 +35,9 @@ export default class SaveHighlights {
   }
 
   async saveHighlightSplitByFile(combinedBook: ICombinedBooksAndHighlights) {
+    if (!this.settings.everyHighlightOneFileToggle) {
+      return;
+    }
     // 创建一个文件夹，存放每个书籍的所有高亮文件
     const bookFolderPath = path.join(this.settings.highlightsFolder, combinedBook.bookFileName);
     const folder = this.vault.getFolderByPath(bookFolderPath);

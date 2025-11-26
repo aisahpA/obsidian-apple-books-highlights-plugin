@@ -1,10 +1,10 @@
 const defaultTemplate = `---
 bookId: {{{bookId}}}
 bookName: {{{bookTitle}}}
-author: {{{bookAuthor}}}
+author: "{{{bookAuthor}}}"
 genre: {{{bookGenre}}}
 bookLastAnnotionModifyDate: {{bookLastAnnotionModifyDate}}
-lastMarkDate: {{dateFormat bookLastAnnotionModifyDate "YYYY-MM-DD HH:mm"}}
+lastMarkDate: {{dateFormat bookLastAnnotionModifyDate "YYYY-MM-DD HH:mm:ss"}}
 finishedDate: {{dateFormat bookFinishedDate "YYYY-MM-DD"}}
 noteCount: {{annotations.length}}
 appleBooksLink: ibooks://assetid/{{bookId}}

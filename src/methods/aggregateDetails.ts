@@ -89,7 +89,7 @@ export default class AggregateDetails {
     combinedBook.annotations = this.assembleHighlights(annotations);
 
     // 组装章节标注
-    const parseResult = await this.parseEpubBook(combinedBook);
+    const parseResult = await this.parseEpubBook(book, combinedBook);
     if (parseResult) {
       await this.supplyBookInfo(combinedBook, parseResult);
       await this.assembleChapterHighlights(combinedBook, parseResult);
@@ -145,7 +145,11 @@ export default class AggregateDetails {
     });
   }
 
-  private async parseEpubBook(combinedBook: ICombinedBooksAndHighlights): Promise<EpubParseResult | null> {
+  private async parseEpubBook(book: IBook, combinedBook: ICombinedBooksAndHighlights): Promise<EpubParseResult | null> {
+    if (book.ZPATH && !book.ZPATH.endsWith('.epub')) {
+      return null;
+    }
+    
     // 解析 EPUB 图书
     const bookLocalPath = this.getEpubBookLocalPath(combinedBook.bookTitle);;
     let parseResult;

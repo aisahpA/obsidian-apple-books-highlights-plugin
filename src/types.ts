@@ -9,6 +9,7 @@ export interface IBook {
   ZLASTOPENDATE: number;
   ZDATEFINISHED: number | null;
   ZCOVERURL: string;
+  ZPATH: string;
 }
 
 export interface IBookAnnotation {

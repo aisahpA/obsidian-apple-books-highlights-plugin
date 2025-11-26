@@ -22,6 +22,7 @@ export const BOOKS_LIBRARY_COLUMNS = [
   'ZLASTOPENDATE',
   'ZDATEFINISHED',
   'ZCOVERURL',
+  `ZPATH`,
 ];
 // biome-ignore format: columns are easier to read and modify in this format
 
